@@ -1,0 +1,44 @@
+body {
+    padding: 2rem;
+}
+
+.main-container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.card {
+    padding: 2rem;
+    background-color: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.25s, box-shadow 0.25s;
+}
+
+.title {
+    margin-bottom: 0.5rem;
+}
+
+.subtitle {
+    margin-bottom: 1rem;
+    color: var(--text-muted);
+}
+
+.buttons button {
+    margin-bottom: 0.75rem;
+    width: 100%;
+    white-space: normal;
+    height: auto;
+    min-height: 2.5em;
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 1rem;
+    }
+
+    .card {
+        padding: 1.25rem;
+    }
+}

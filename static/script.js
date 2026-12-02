@@ -1,10 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const APP_ROOT = window.APP_ROOT || '';
   let questions = [];
   let current = 0;
   let score = 0;
   let timerInterval;
   let timeRemaining = 30 * 60;
   let respostasUsuario = [];
+  let logEnviado = false;
 
   const appEl = document.getElementById('app');
   const questionEl = document.getElementById('question');
@@ -13,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressBar = document.getElementById('progressBar');
 
   // Carrega perguntas
-  fetch('/api/questions')
+  fetch(`${APP_ROOT}/api/questions`)
     .then(res => {
       if (!res.ok) throw new Error("Falha ao carregar questões.");
       return res.json();
@@ -77,8 +79,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function buildRespostas(limit) {
+    return questions.slice(0, limit).map((q, i) => ({
+      numero_questao: q.numero,
+      acertou: respostasUsuario[i] !== undefined
+        ? q.alternativas[respostasUsuario[i]].correta
+        : false
+    }));
+  }
+
+  function logAcesso(payload) {
+    if (logEnviado) return;
+    logEnviado = true;
+    navigator.sendBeacon(`${APP_ROOT}/api/log-acesso`, new Blob(
+      [JSON.stringify({ prova: window.PROVA_NOME || '', ...payload })],
+      { type: 'application/json' }
+    ));
+  }
+
   function finishQuiz() {
     clearInterval(timerInterval);
+    const nota = parseFloat((score / questions.length * 10).toFixed(2));
+    logAcesso({
+      concluido: true,
+      acertos: score,
+      total: questions.length,
+      nota,
+      respostas: buildRespostas(questions.length)
+    });
     document.title = '✅ Simulado Finalizado';
     appEl.innerHTML = `
       <style>
@@ -91,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p><strong>Acertos:</strong> ${score} de ${questions.length}</p>
         <p><strong>Nota:</strong> ${(score / questions.length * 10).toFixed(2)}</p>
         <button class="button is-warning mt-4" onclick="window.location.reload()">Reiniciar</button>
-        <button class="button is-warning mt-4" onclick="window.location.href = '/'">Voltar para o início</button>
+        <button class="button is-warning mt-4" onclick="window.location.href = (window.APP_ROOT || '') + '/'">Voltar para o início</button>
         <p> <button class="button is-info mt-4" onclick="mostrarCorrecao()">Ver correção</button> </p>
         <div id="correcao"></div> <!-- Adicione este elemento -->
       </div>
@@ -183,14 +211,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const exitBtn = document.createElement('button');
     exitBtn.className = 'button is-danger is-small';
     exitBtn.innerText = 'Sair da prova';
-    exitBtn.onclick = () => {
-      if (confirm("Tem certeza que deseja sair da prova? Seu progresso será perdido.")) {
-        window.location.href = "/"; // ou outro destino
-      }
-    };
+    exitBtn.onclick = () => openExitModal();
 
     controlDiv.appendChild(timerDiv);
     controlDiv.appendChild(exitBtn);
     appEl.insertBefore(controlDiv, questionEl);
   }
+
+  function openExitModal() {
+    const modal = document.getElementById('exitModal');
+    modal.classList.add('is-active');
+
+    document.getElementById('confirmExit').onclick = () => {
+      logAcesso({
+        concluido: false,
+        questao_abandono: current + 1,
+        respostas: buildRespostas(current)
+      });
+      window.location.href = "/";
+    };
+
+    document.getElementById('cancelExit').onclick = () => closeExitModal();
+    
+    const modalBg = modal.querySelector('.modal-background');
+    modalBg.onclick = () => closeExitModal();
+  }
+
+  function closeExitModal() {
+    const modal = document.getElementById('exitModal');
+    modal.classList.remove('is-active');
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && questions.length > 0) {
+      logAcesso({
+        concluido: false,
+        questao_abandono: current + 1,
+        respostas: buildRespostas(current)
+      });
+    }
+  });
 });
