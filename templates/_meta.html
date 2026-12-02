@@ -1,0 +1,27 @@
+{#
+  Meta tags de SEO e compartilhamento (Facebook, WhatsApp, X, LinkedIn).
+  Uso: {% from '_meta.html' import social_meta with context %}
+       {{ social_meta('Título', 'Descrição') }}
+#}
+{% macro social_meta(title, description) -%}
+    <meta name="description" content="{{ description }}">
+    <meta name="theme-color" content="#0b3640">
+    <link rel="canonical" href="{{ request.base_url }}">
+
+    <meta property="og:site_name" content="Simulado COER">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='og-image.png', _external=True) }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Simulado COER: prova de radioamador da Anatel, com questões de provas reais, gratuito e sem cadastro">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ url_for('static', filename='og-image.png', _external=True) }}">
+{%- endmacro %}
